@@ -1,5 +1,5 @@
 import { createInput } from './input.js';
-import { resetPlayer, updatePlayer, drawCove, drawPlayer, isPlayerAtExit } from './cove.js';
+import { resetCove, updateCove, resetPlayer, updatePlayer, drawCove, drawPlayer, isPlayerAtExit } from './cove.js';
 import { resetMonochord, updateMonochord, drawMonochord, getMatchedTarget } from './monochord.js';
 
 const canvas = document.getElementById('canvas');
@@ -19,6 +19,7 @@ let lastTime = 0;
 function setState(nextState) {
   currentState = nextState;
   if (nextState === STATES.PLAY) {
+    resetCove();
     resetPlayer(window.innerWidth, window.innerHeight);
     resetMonochord(window.innerWidth, window.innerHeight);
   }
@@ -44,6 +45,7 @@ function update(dt) {
 
   if (currentState !== STATES.PLAY) return;
 
+  updateCove(dt);
   updatePlayer(dt, input, window.innerWidth, window.innerHeight);
   updateMonochord(dt, input);
   if (getMatchedTarget() && isPlayerAtExit(window.innerWidth, window.innerHeight)) {

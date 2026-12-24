@@ -14,6 +14,36 @@ const LEVEL_1_ROCKS = [
 
 const WALL_THICKNESS = 28;
 
+// Moon-tide eddies that cycle between receding (open) and surging (closed)
+const MOON_TIDE_EDDIES = [
+  { rx: 0.46, ry: 0.36, maxRadius: 46, phaseOffset: 0 },
+  { rx: 0.72, ry: 0.62, maxRadius: 52, phaseOffset: Math.PI },
+];
+
+let tideTime = 0;
+
+export function resetCove() {
+  tideTime = 0;
+}
+
+export function updateCove(dt) {
+  tideTime += dt;
+}
+
+function getActiveEddies(width, height) {
+  return MOON_TIDE_EDDIES.map((eddy) => {
+    const level = (Math.sin(tideTime * 0.7 + eddy.phaseOffset) + 1) / 2;
+    const isClosed = level > 0.45;
+    return {
+      x: eddy.rx * width,
+      y: eddy.ry * height,
+      radius: eddy.maxRadius * (0.25 + 0.75 * level),
+      level,
+      isClosed,
+    };
+  });
+}
+
 export function getExitRect(width, height) {
   return {
     x: width - WALL_THICKNESS - 12,
@@ -87,6 +117,24 @@ function resolveCircleRect(circle, rect) {
   }
 }
 
+function resolveCircleCircle(circle, obstacle) {
+  const dx = circle.x - obstacle.x;
+  const dy = circle.y - obstacle.y;
+  const minDist = circle.radius + obstacle.radius;
+  const distSq = dx * dx + dy * dy;
+
+  if (distSq >= minDist * minDist) return;
+
+  const dist = Math.sqrt(distSq);
+  if (dist > 0.0001) {
+    const overlap = minDist - dist;
+    circle.x += (dx / dist) * overlap;
+    circle.y += (dy / dist) * overlap;
+  } else {
+    circle.x += minDist;
+  }
+}
+
 export function updatePlayer(dt, input, width, height) {
   let moveX = 0;
   let moveY = 0;
@@ -109,6 +157,12 @@ export function updatePlayer(dt, input, width, height) {
   for (const wall of walls) {
     resolveCircleRect(player, wall);
   }
+
+  for (const eddy of getActiveEddies(width, height)) {
+    if (eddy.isClosed) {
+      resolveCircleCircle(player, eddy);
+    }
+  }
 }
 
 export function drawCove(ctx, width, height, isSolved = false) {
@@ -121,6 +175,22 @@ export function drawCove(ctx, width, height, isSolved = false) {
   ctx.fillStyle = '#3b4248';
   for (const wall of walls) {
     ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
+  }
+
+  // Moon-tide eddies (fade when receding, solid ring when closing routes)
+  for (const eddy of getActiveEddies(width, height)) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(eddy.x, eddy.y, eddy.radius, 0, Math.PI * 2);
+    ctx.fillStyle = eddy.isClosed
+      ? 'rgba(38, 198, 218, 0.42)'
+      : 'rgba(38, 198, 218, 0.14)';
+    ctx.fill();
+
+    ctx.strokeStyle = eddy.isClosed ? '#4dd0e1' : 'rgba(77, 208, 225, 0.35)';
+    ctx.lineWidth = eddy.isClosed ? 3 : 1.5;
+    ctx.stroke();
+    ctx.restore();
   }
 
   // Exit gate on the right wall (opens when solved)
