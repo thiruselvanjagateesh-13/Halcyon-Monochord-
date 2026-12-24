@@ -23,12 +23,16 @@ export function getMatchedTarget() {
 }
 
 export const monochord = {
+  baseA: { x: 240, y: 240 },
+  baseB: { x: 520, y: 240 },
   nodeA: { x: 240, y: 240, radius: NODE_RADIUS },
   nodeB: { x: 520, y: 240, radius: NODE_RADIUS },
   bridge: { t: 0.5, radius: BRIDGE_RADIUS },
   dragging: null,
   vibrationTime: 0,
   vibrationAmp: 0,
+  temperatureTime: 0,
+  temperatureScale: 1,
   level: 1,
 };
 
@@ -46,14 +50,20 @@ export function getBridgePosition() {
 }
 
 export function resetMonochord(width, height) {
-  monochord.nodeA.x = width * 0.3;
-  monochord.nodeA.y = height * 0.5;
-  monochord.nodeB.x = width * 0.7;
-  monochord.nodeB.y = height * 0.5;
+  monochord.baseA.x = width * 0.3;
+  monochord.baseA.y = height * 0.5;
+  monochord.baseB.x = width * 0.7;
+  monochord.baseB.y = height * 0.5;
+  monochord.nodeA.x = monochord.baseA.x;
+  monochord.nodeA.y = monochord.baseA.y;
+  monochord.nodeB.x = monochord.baseB.x;
+  monochord.nodeB.y = monochord.baseB.y;
   monochord.bridge.t = 0.5;
   monochord.dragging = null;
   monochord.vibrationTime = 0;
   monochord.vibrationAmp = 0;
+  monochord.temperatureTime = 0;
+  monochord.temperatureScale = 1;
   monochord.level = 1;
 }
 
@@ -89,9 +99,12 @@ export function updateMonochord(dt, input) {
         const proj = ((mouse.x - nodeA.x) * dx + (mouse.y - nodeA.y) * dy) / lenSq;
         bridge.t = clamp(proj, 0.08, 0.92);
       }
-    } else {
-      monochord.dragging.x = mouse.x;
-      monochord.dragging.y = mouse.y;
+    } else if (monochord.dragging === nodeA) {
+      monochord.baseA.x = mouse.x;
+      monochord.baseA.y = mouse.y;
+    } else if (monochord.dragging === nodeB) {
+      monochord.baseB.x = mouse.x;
+      monochord.baseB.y = mouse.y;
     }
   }
 
@@ -111,6 +124,16 @@ export function updateMonochord(dt, input) {
   if (monochord.dragging === bridge) {
     monochord.vibrationAmp = Math.max(monochord.vibrationAmp, 5);
   }
+
+  monochord.temperatureTime += dt;
+  monochord.temperatureScale = 1 + 0.08 * Math.sin(monochord.temperatureTime * 0.8);
+
+  const midX = (monochord.baseA.x + monochord.baseB.x) / 2;
+  const midY = (monochord.baseA.y + monochord.baseB.y) / 2;
+  nodeA.x = midX + (monochord.baseA.x - midX) * monochord.temperatureScale;
+  nodeA.y = midY + (monochord.baseA.y - midY) * monochord.temperatureScale;
+  nodeB.x = midX + (monochord.baseB.x - midX) * monochord.temperatureScale;
+  nodeB.y = midY + (monochord.baseB.y - midY) * monochord.temperatureScale;
 
   monochord.vibrationTime += dt;
   const matched = getMatchedTarget();
