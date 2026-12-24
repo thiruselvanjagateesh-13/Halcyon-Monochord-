@@ -21,13 +21,46 @@ const MOON_TIDE_EDDIES = [
 ];
 
 let tideTime = 0;
+export let alertLevel = 0;
 
 export function resetCove() {
   tideTime = 0;
+  alertLevel = 0;
 }
 
-export function updateCove(dt) {
+function segmentIntersectsRect(x1, y1, x2, y2, rect) {
+  const steps = 10;
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const px = x1 + (x2 - x1) * t;
+    const py = y1 + (y2 - y1) * t;
+    if (px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isPlayerHiddenByRock(eddy, walls) {
+  return walls.some((wall) => segmentIntersectsRect(eddy.x, eddy.y, player.x, player.y, wall));
+}
+
+export function updateCove(dt, width, height) {
   tideTime += dt;
+
+  const walls = getWallRects(width, height);
+  let detected = false;
+  for (const eddy of getActiveEddies(width, height)) {
+    if (!eddy.isClosed) continue;
+    const detectRadius = eddy.radius + 70;
+    const dist = Math.hypot(player.x - eddy.x, player.y - eddy.y);
+    if (dist <= detectRadius && !isPlayerHiddenByRock(eddy, walls)) {
+      detected = true;
+      break;
+    }
+  }
+
+  alertLevel = Math.max(0, Math.min(1, alertLevel + (detected ? 0.45 : -0.3) * dt));
 }
 
 function getActiveEddies(width, height) {
@@ -177,9 +210,19 @@ export function drawCove(ctx, width, height, isSolved = false) {
     ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
   }
 
-  // Moon-tide eddies (fade when receding, solid ring when closing routes)
+  // Moon-tide eddies (detection zone ring + body)
   for (const eddy of getActiveEddies(width, height)) {
     ctx.save();
+    if (eddy.isClosed) {
+      ctx.beginPath();
+      ctx.arc(eddy.x, eddy.y, eddy.radius + 70, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 138, 101, 0.35)';
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
     ctx.beginPath();
     ctx.arc(eddy.x, eddy.y, eddy.radius, 0, Math.PI * 2);
     ctx.fillStyle = eddy.isClosed
@@ -204,6 +247,21 @@ export function drawCove(ctx, width, height, isSolved = false) {
     ctx.fillStyle = '#546e7a';
   }
   ctx.fillRect(exit.x, exit.y, exit.w, exit.h);
+  ctx.restore();
+
+  // Alert meter (top-right)
+  ctx.save();
+  const barW = 180;
+  const barH = 16;
+  const barX = width - barW - 40;
+  const barY = 42;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.fillRect(barX - 4, barY - 4, barW + 8, barH + 8);
+  ctx.fillStyle = alertLevel > 0.7 ? '#ef5350' : '#ffa726';
+  ctx.fillRect(barX, barY, barW * alertLevel, barH);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(barX, barY, barW, barH);
   ctx.restore();
 }
 
