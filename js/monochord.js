@@ -1,16 +1,28 @@
 const NODE_RADIUS = 12;
+const BRIDGE_RADIUS = 10;
+const BRIDGE_SPEED = 0.6; // normalized string units per second
 
 export const monochord = {
   nodeA: { x: 240, y: 240, radius: NODE_RADIUS },
   nodeB: { x: 520, y: 240, radius: NODE_RADIUS },
+  bridge: { t: 0.5, radius: BRIDGE_RADIUS },
   dragging: null,
 };
+
+export function getBridgePosition() {
+  const { nodeA, nodeB, bridge } = monochord;
+  return {
+    x: nodeA.x + (nodeB.x - nodeA.x) * bridge.t,
+    y: nodeA.y + (nodeB.y - nodeA.y) * bridge.t,
+  };
+}
 
 export function resetMonochord(width, height) {
   monochord.nodeA.x = width * 0.3;
   monochord.nodeA.y = height * 0.5;
   monochord.nodeB.x = width * 0.7;
   monochord.nodeB.y = height * 0.5;
+  monochord.bridge.t = 0.5;
   monochord.dragging = null;
 }
 
@@ -18,24 +30,50 @@ function isPointInNode(px, py, node) {
   return Math.hypot(px - node.x, py - node.y) <= node.radius + 6;
 }
 
-export function updateMonochord(input) {
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+
+export function updateMonochord(dt, input) {
   const { mouse } = input;
+  const { nodeA, nodeB, bridge } = monochord;
 
   if (mouse.justPressed) {
-    if (isPointInNode(mouse.x, mouse.y, monochord.nodeA)) {
-      monochord.dragging = monochord.nodeA;
-    } else if (isPointInNode(mouse.x, mouse.y, monochord.nodeB)) {
-      monochord.dragging = monochord.nodeB;
+    const bridgePos = getBridgePosition();
+    if (isPointInNode(mouse.x, mouse.y, { ...bridgePos, radius: bridge.radius })) {
+      monochord.dragging = bridge;
+    } else if (isPointInNode(mouse.x, mouse.y, nodeA)) {
+      monochord.dragging = nodeA;
+    } else if (isPointInNode(mouse.x, mouse.y, nodeB)) {
+      monochord.dragging = nodeB;
     }
   }
 
   if (mouse.down && monochord.dragging) {
-    monochord.dragging.x = mouse.x;
-    monochord.dragging.y = mouse.y;
+    if (monochord.dragging === bridge) {
+      const dx = nodeB.x - nodeA.x;
+      const dy = nodeB.y - nodeA.y;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq > 0.0001) {
+        const proj = ((mouse.x - nodeA.x) * dx + (mouse.y - nodeA.y) * dy) / lenSq;
+        bridge.t = clamp(proj, 0.08, 0.92);
+      }
+    } else {
+      monochord.dragging.x = mouse.x;
+      monochord.dragging.y = mouse.y;
+    }
   }
 
   if (mouse.justReleased) {
     monochord.dragging = null;
+  }
+
+  // Keyboard bridge movement (Q/E or [ / ])
+  let bridgeDir = 0;
+  if (input.isKeyDown('KeyQ') || input.isKeyDown('BracketLeft')) bridgeDir -= 1;
+  if (input.isKeyDown('KeyE') || input.isKeyDown('BracketRight')) bridgeDir += 1;
+  if (bridgeDir !== 0) {
+    bridge.t = clamp(bridge.t + bridgeDir * BRIDGE_SPEED * dt, 0.08, 0.92);
   }
 }
 
@@ -62,5 +100,17 @@ export function drawMonochord(ctx) {
     ctx.lineWidth = 2;
     ctx.stroke();
   }
+
+  // Draw the movable bridge
+  const bridgePos = getBridgePosition();
+  ctx.fillStyle = monochord.dragging === monochord.bridge ? '#80deea' : '#26c6da';
+  ctx.beginPath();
+  ctx.arc(bridgePos.x, bridgePos.y, monochord.bridge.radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
   ctx.restore();
 }

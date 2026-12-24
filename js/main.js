@@ -45,7 +45,7 @@ function update(dt) {
   if (currentState !== STATES.PLAY) return;
 
   updatePlayer(dt, input, window.innerWidth, window.innerHeight);
-  updateMonochord(input);
+  updateMonochord(dt, input);
   if (input.isKeyPressed('KeyP')) setState(STATES.WIN);
   if (input.isKeyPressed('KeyO')) setState(STATES.LOSE);
 }
