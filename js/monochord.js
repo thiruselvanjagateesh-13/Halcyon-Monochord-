@@ -9,7 +9,7 @@ export const RATIO_TARGETS = [
   { label: '2:1', value: 2.0 },
   { label: '3:2', value: 1.5 },
 ];
-export const RATIO_TOLERANCE = 0.05;
+export const RATIO_TOLERANCE = 0.07;
 
 export function getStringRatio() {
   const { t } = monochord.bridge;

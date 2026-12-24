@@ -77,7 +77,7 @@ export function updateCove(dt, width, height) {
     }
   }
 
-  alertLevel = Math.max(0, Math.min(1, alertLevel + (detected ? 0.45 : -0.3) * dt));
+  alertLevel = Math.max(0, Math.min(1, alertLevel + (detected ? 0.35 : -0.35) * dt));
 }
 
 function getActiveEddies(width, height) {

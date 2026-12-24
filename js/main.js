@@ -67,6 +67,7 @@ function update(dt) {
   updateMonochord(dt, input);
   if (alertLevel >= 1) {
     setState(STATES.LOSE);
+    return;
   }
   if (getMatchedTarget() && isPlayerAtExit(window.innerWidth, window.innerHeight)) {
     if (monochord.level < 2) {
