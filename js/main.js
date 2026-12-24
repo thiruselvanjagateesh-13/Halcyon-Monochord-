@@ -1,6 +1,7 @@
 import { createInput } from './input.js';
 import { resetCove, updateCove, resetPlayer, updatePlayer, drawCove, drawPlayer, isPlayerAtExit, alertLevel } from './cove.js';
 import { resetMonochord, updateMonochord, drawMonochord, getMatchedTarget, monochord } from './monochord.js';
+import { unlockAudio, playWinSound, playLoseSound } from './audio.js';
 
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
@@ -20,10 +21,15 @@ let levelBannerTimer = 0;
 function setState(nextState) {
   currentState = nextState;
   if (nextState === STATES.PLAY) {
+    unlockAudio();
     levelBannerTimer = 1.5;
     resetCove(1);
     resetPlayer(window.innerWidth, window.innerHeight);
     resetMonochord(window.innerWidth, window.innerHeight, 1);
+  } else if (nextState === STATES.WIN) {
+    playWinSound();
+  } else if (nextState === STATES.LOSE) {
+    playLoseSound();
   }
 }
 

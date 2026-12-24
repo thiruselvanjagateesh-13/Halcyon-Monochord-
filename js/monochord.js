@@ -1,3 +1,5 @@
+import { playStringTone, playSolvedChime } from './audio.js';
+
 const NODE_RADIUS = 12;
 const BRIDGE_RADIUS = 10;
 const BRIDGE_SPEED = 0.6; // normalized string units per second
@@ -35,6 +37,8 @@ export const monochord = {
   vibrationAmp: 0,
   temperatureTime: 0,
   temperatureScale: 1,
+  wasMatched: false,
+  toneCooldown: 0,
   level: 1,
 };
 
@@ -69,6 +73,8 @@ export function resetMonochord(width, height, level = 1) {
   monochord.vibrationAmp = 0;
   monochord.temperatureTime = 0;
   monochord.temperatureScale = 1;
+  monochord.wasMatched = false;
+  monochord.toneCooldown = 0;
   monochord.level = level;
 }
 
@@ -117,6 +123,8 @@ export function updateMonochord(dt, input) {
     monochord.dragging = null;
   }
 
+  monochord.toneCooldown = Math.max(0, monochord.toneCooldown - dt);
+
   // Keyboard bridge movement (Q/E or [ / ])
   let bridgeDir = 0;
   if (input.isKeyDown('KeyQ') || input.isKeyDown('BracketLeft')) bridgeDir -= 1;
@@ -124,10 +132,18 @@ export function updateMonochord(dt, input) {
   if (bridgeDir !== 0) {
     bridge.t = clamp(bridge.t + bridgeDir * BRIDGE_SPEED * dt, 0.08, 0.92);
     monochord.vibrationAmp = Math.max(monochord.vibrationAmp, 6);
+    if (monochord.toneCooldown <= 0) {
+      playStringTone(getStringRatio());
+      monochord.toneCooldown = 0.18;
+    }
   }
 
   if (monochord.dragging === bridge) {
     monochord.vibrationAmp = Math.max(monochord.vibrationAmp, 5);
+    if (monochord.toneCooldown <= 0) {
+      playStringTone(getStringRatio());
+      monochord.toneCooldown = 0.18;
+    }
   }
 
   monochord.temperatureTime += dt;
@@ -142,6 +158,10 @@ export function updateMonochord(dt, input) {
 
   monochord.vibrationTime += dt;
   const matched = getMatchedTarget();
+  if (matched && !monochord.wasMatched) {
+    playSolvedChime();
+  }
+  monochord.wasMatched = Boolean(matched);
   const targetAmp = matched ? 5 : 0;
   monochord.vibrationAmp += (targetAmp - monochord.vibrationAmp) * Math.min(1, dt * 6);
 }
