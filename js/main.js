@@ -41,6 +41,11 @@ function handleAction() {
 }
 
 function update(dt) {
+  if (input.isKeyPressed('KeyR')) {
+    setState(STATES.PLAY);
+    return;
+  }
+
   if (input.isKeyPressed('Space') || input.isKeyPressed('Enter') || input.mouse.justPressed) {
     handleAction();
   }
