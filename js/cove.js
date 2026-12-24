@@ -5,25 +5,41 @@ export const player = {
   speed: 240,
 };
 
-// Level 1 tidepool rock/cliff obstacles (normalized 0..1 coordinates, no eddies)
+// Level 1 & Level 2 tidepool rock/cliff obstacles (normalized 0..1 coordinates)
 const LEVEL_1_ROCKS = [
   { rx: 0.24, ry: 0.20, rw: 0.14, rh: 0.12 },
   { rx: 0.58, ry: 0.26, rw: 0.12, rh: 0.20 },
   { rx: 0.34, ry: 0.64, rw: 0.22, rh: 0.10 },
 ];
 
+const LEVEL_2_ROCKS = [
+  { rx: 0.20, ry: 0.18, rw: 0.12, rh: 0.16 },
+  { rx: 0.44, ry: 0.16, rw: 0.10, rh: 0.22 },
+  { rx: 0.68, ry: 0.22, rw: 0.12, rh: 0.16 },
+  { rx: 0.30, ry: 0.62, rw: 0.16, rh: 0.12 },
+  { rx: 0.60, ry: 0.64, rw: 0.14, rh: 0.14 },
+];
+
 const WALL_THICKNESS = 28;
 
 // Moon-tide eddies that cycle between receding (open) and surging (closed)
-const MOON_TIDE_EDDIES = [
+const LEVEL_1_EDDIES = [
   { rx: 0.46, ry: 0.36, maxRadius: 46, phaseOffset: 0 },
   { rx: 0.72, ry: 0.62, maxRadius: 52, phaseOffset: Math.PI },
 ];
 
+const LEVEL_2_EDDIES = [
+  { rx: 0.32, ry: 0.42, maxRadius: 46, phaseOffset: 0 },
+  { rx: 0.56, ry: 0.52, maxRadius: 50, phaseOffset: Math.PI * 0.66 },
+  { rx: 0.78, ry: 0.42, maxRadius: 48, phaseOffset: Math.PI * 1.33 },
+];
+
+let currentCoveLevel = 1;
 let tideTime = 0;
 export let alertLevel = 0;
 
-export function resetCove() {
+export function resetCove(level = 1) {
+  currentCoveLevel = level;
   tideTime = 0;
   alertLevel = 0;
 }
@@ -64,7 +80,8 @@ export function updateCove(dt, width, height) {
 }
 
 function getActiveEddies(width, height) {
-  return MOON_TIDE_EDDIES.map((eddy) => {
+  const eddies = currentCoveLevel >= 2 ? LEVEL_2_EDDIES : LEVEL_1_EDDIES;
+  return eddies.map((eddy) => {
     const level = (Math.sin(tideTime * 0.7 + eddy.phaseOffset) + 1) / 2;
     const isClosed = level > 0.45;
     return {
@@ -108,7 +125,8 @@ function getWallRects(width, height) {
     { x: width - WALL_THICKNESS, y: 0, w: WALL_THICKNESS, h: height }, // Right cliff
   ];
 
-  for (const r of LEVEL_1_ROCKS) {
+  const rocks = currentCoveLevel >= 2 ? LEVEL_2_ROCKS : LEVEL_1_ROCKS;
+  for (const r of rocks) {
     rects.push({
       x: r.rx * width,
       y: r.ry * height,

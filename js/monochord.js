@@ -27,6 +27,8 @@ export const monochord = {
   baseB: { x: 520, y: 240 },
   nodeA: { x: 240, y: 240, radius: NODE_RADIUS },
   nodeB: { x: 520, y: 240, radius: NODE_RADIUS },
+  nodeC: { x: 380, y: 340, radius: NODE_RADIUS },
+  hasExtraNode: false,
   bridge: { t: 0.5, radius: BRIDGE_RADIUS },
   dragging: null,
   vibrationTime: 0,
@@ -49,22 +51,25 @@ export function getBridgePosition() {
   };
 }
 
-export function resetMonochord(width, height) {
-  monochord.baseA.x = width * 0.3;
+export function resetMonochord(width, height, level = 1) {
+  monochord.baseA.x = width * 0.25;
   monochord.baseA.y = height * 0.5;
-  monochord.baseB.x = width * 0.7;
+  monochord.baseB.x = width * 0.75;
   monochord.baseB.y = height * 0.5;
   monochord.nodeA.x = monochord.baseA.x;
   monochord.nodeA.y = monochord.baseA.y;
   monochord.nodeB.x = monochord.baseB.x;
   monochord.nodeB.y = monochord.baseB.y;
+  monochord.nodeC.x = width * 0.5;
+  monochord.nodeC.y = height * 0.32;
+  monochord.hasExtraNode = level >= 2;
   monochord.bridge.t = 0.5;
   monochord.dragging = null;
   monochord.vibrationTime = 0;
   monochord.vibrationAmp = 0;
   monochord.temperatureTime = 0;
   monochord.temperatureScale = 1;
-  monochord.level = 1;
+  monochord.level = level;
 }
 
 function isPointInNode(px, py, node) {
@@ -180,8 +185,9 @@ export function drawMonochord(ctx) {
   drawVibratingSegment(ctx, nodeA, bridgePos, monochord.vibrationAmp, monochord.vibrationTime, 1.0);
   drawVibratingSegment(ctx, bridgePos, nodeB, monochord.vibrationAmp, monochord.vibrationTime, 1.35);
 
-  // Draw both nodes
-  for (const node of [nodeA, nodeB]) {
+  // Draw all nodes
+  const nodes = monochord.hasExtraNode ? [nodeA, nodeB, monochord.nodeC] : [nodeA, nodeB];
+  for (const node of nodes) {
     ctx.fillStyle = node === monochord.dragging ? '#fff59d' : '#ffb300';
     ctx.beginPath();
     ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);

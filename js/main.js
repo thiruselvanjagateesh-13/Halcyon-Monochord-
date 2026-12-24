@@ -1,6 +1,6 @@
 import { createInput } from './input.js';
 import { resetCove, updateCove, resetPlayer, updatePlayer, drawCove, drawPlayer, isPlayerAtExit, alertLevel } from './cove.js';
-import { resetMonochord, updateMonochord, drawMonochord, getMatchedTarget } from './monochord.js';
+import { resetMonochord, updateMonochord, drawMonochord, getMatchedTarget, monochord } from './monochord.js';
 
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
@@ -19,9 +19,9 @@ let lastTime = 0;
 function setState(nextState) {
   currentState = nextState;
   if (nextState === STATES.PLAY) {
-    resetCove();
+    resetCove(1);
     resetPlayer(window.innerWidth, window.innerHeight);
-    resetMonochord(window.innerWidth, window.innerHeight);
+    resetMonochord(window.innerWidth, window.innerHeight, 1);
   }
 }
 
@@ -52,7 +52,14 @@ function update(dt) {
     setState(STATES.LOSE);
   }
   if (getMatchedTarget() && isPlayerAtExit(window.innerWidth, window.innerHeight)) {
-    setState(STATES.WIN);
+    if (monochord.level < 2) {
+      const nextLevel = monochord.level + 1;
+      resetCove(nextLevel);
+      resetPlayer(window.innerWidth, window.innerHeight);
+      resetMonochord(window.innerWidth, window.innerHeight, nextLevel);
+    } else {
+      setState(STATES.WIN);
+    }
   }
   if (input.isKeyPressed('KeyP')) setState(STATES.WIN);
   if (input.isKeyPressed('KeyO')) setState(STATES.LOSE);
