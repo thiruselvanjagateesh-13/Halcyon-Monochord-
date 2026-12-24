@@ -2,6 +2,25 @@ const NODE_RADIUS = 12;
 const BRIDGE_RADIUS = 10;
 const BRIDGE_SPEED = 0.6; // normalized string units per second
 
+export const RATIO_TARGETS = [
+  { label: '1:1', value: 1.0 },
+  { label: '2:1', value: 2.0 },
+  { label: '3:2', value: 1.5 },
+];
+export const RATIO_TOLERANCE = 0.05;
+
+export function getStringRatio() {
+  const { t } = monochord.bridge;
+  const longer = Math.max(t, 1 - t);
+  const shorter = Math.min(t, 1 - t);
+  return longer / shorter;
+}
+
+export function getMatchedTarget() {
+  const ratio = getStringRatio();
+  return RATIO_TARGETS.find((target) => Math.abs(ratio - target.value) <= RATIO_TOLERANCE) || null;
+}
+
 export const monochord = {
   nodeA: { x: 240, y: 240, radius: NODE_RADIUS },
   nodeB: { x: 520, y: 240, radius: NODE_RADIUS },
@@ -103,7 +122,8 @@ export function drawMonochord(ctx) {
 
   // Draw the movable bridge
   const bridgePos = getBridgePosition();
-  ctx.fillStyle = monochord.dragging === monochord.bridge ? '#80deea' : '#26c6da';
+  const matched = getMatchedTarget();
+  ctx.fillStyle = matched ? '#66bb6a' : monochord.dragging === monochord.bridge ? '#80deea' : '#26c6da';
   ctx.beginPath();
   ctx.arc(bridgePos.x, bridgePos.y, monochord.bridge.radius, 0, Math.PI * 2);
   ctx.fill();
@@ -111,6 +131,15 @@ export function drawMonochord(ctx) {
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 2;
   ctx.stroke();
+
+  // Ratio HUD
+  const ratio = getStringRatio();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '16px monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  const targetText = matched ? `MATCH: ${matched.label}` : 'Targets: 1:1, 2:1, 3:2';
+  ctx.fillText(`Ratio: ${ratio.toFixed(2)}:1  |  ${targetText}`, 40, 40);
 
   ctx.restore();
 }
