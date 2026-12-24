@@ -5,14 +5,32 @@ export const player = {
   speed: 240,
 };
 
-// Cove rock/cliff obstacles (normalized 0..1 coordinates so they scale with viewport)
-const ROCKS = [
-  { rx: 0.25, ry: 0.22, rw: 0.14, rh: 0.12 },
-  { rx: 0.60, ry: 0.28, rw: 0.12, rh: 0.20 },
-  { rx: 0.35, ry: 0.62, rw: 0.22, rh: 0.10 },
+// Level 1 tidepool rock/cliff obstacles (normalized 0..1 coordinates, no eddies)
+const LEVEL_1_ROCKS = [
+  { rx: 0.24, ry: 0.20, rw: 0.14, rh: 0.12 },
+  { rx: 0.58, ry: 0.26, rw: 0.12, rh: 0.20 },
+  { rx: 0.34, ry: 0.64, rw: 0.22, rh: 0.10 },
 ];
 
 const WALL_THICKNESS = 28;
+
+export function getExitRect(width, height) {
+  return {
+    x: width - WALL_THICKNESS - 12,
+    y: height * 0.5 - 44,
+    w: WALL_THICKNESS + 12,
+    h: 88,
+  };
+}
+
+export function isPlayerAtExit(width, height) {
+  const exit = getExitRect(width, height);
+  return (
+    player.x + player.radius >= exit.x &&
+    player.y >= exit.y &&
+    player.y <= exit.y + exit.h
+  );
+}
 
 export function resetPlayer(width, height) {
   player.x = Math.max(WALL_THICKNESS + player.radius + 16, width * 0.12);
@@ -27,7 +45,7 @@ function getWallRects(width, height) {
     { x: width - WALL_THICKNESS, y: 0, w: WALL_THICKNESS, h: height }, // Right cliff
   ];
 
-  for (const r of ROCKS) {
+  for (const r of LEVEL_1_ROCKS) {
     rects.push({
       x: r.rx * width,
       y: r.ry * height,
@@ -93,8 +111,8 @@ export function updatePlayer(dt, input, width, height) {
   }
 }
 
-export function drawCove(ctx, width, height) {
-  // Cove water background
+export function drawCove(ctx, width, height, isSolved = false) {
+  // Tidepool water background
   ctx.fillStyle = '#0d2b3e';
   ctx.fillRect(0, 0, width, height);
 
@@ -104,6 +122,19 @@ export function drawCove(ctx, width, height) {
   for (const wall of walls) {
     ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
   }
+
+  // Exit gate on the right wall (opens when solved)
+  const exit = getExitRect(width, height);
+  ctx.save();
+  if (isSolved) {
+    ctx.shadowColor = '#66bb6a';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#66bb6a';
+  } else {
+    ctx.fillStyle = '#546e7a';
+  }
+  ctx.fillRect(exit.x, exit.y, exit.w, exit.h);
+  ctx.restore();
 }
 
 export function drawPlayer(ctx) {

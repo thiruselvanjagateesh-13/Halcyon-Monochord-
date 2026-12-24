@@ -1,6 +1,6 @@
 import { createInput } from './input.js';
-import { resetPlayer, updatePlayer, drawCove, drawPlayer } from './cove.js';
-import { resetMonochord, updateMonochord, drawMonochord } from './monochord.js';
+import { resetPlayer, updatePlayer, drawCove, drawPlayer, isPlayerAtExit } from './cove.js';
+import { resetMonochord, updateMonochord, drawMonochord, getMatchedTarget } from './monochord.js';
 
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
@@ -46,6 +46,9 @@ function update(dt) {
 
   updatePlayer(dt, input, window.innerWidth, window.innerHeight);
   updateMonochord(dt, input);
+  if (getMatchedTarget() && isPlayerAtExit(window.innerWidth, window.innerHeight)) {
+    setState(STATES.WIN);
+  }
   if (input.isKeyPressed('KeyP')) setState(STATES.WIN);
   if (input.isKeyPressed('KeyO')) setState(STATES.LOSE);
 }
@@ -74,7 +77,7 @@ function draw() {
       drawCenteredText('MAIN MENU', 'Press Space, Enter, or Click to Play');
       break;
     case STATES.PLAY:
-      drawCove(ctx, window.innerWidth, window.innerHeight);
+      drawCove(ctx, window.innerWidth, window.innerHeight, Boolean(getMatchedTarget()));
       drawMonochord(ctx);
       drawPlayer(ctx);
       break;
