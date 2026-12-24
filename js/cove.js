@@ -3,6 +3,7 @@ export const player = {
   y: 160,
   radius: 14,
   speed: 240,
+  angle: 0,
 };
 
 // Level 1 & Level 2 tidepool rock/cliff obstacles (normalized 0..1 coordinates)
@@ -202,6 +203,7 @@ export function updatePlayer(dt, input, width, height) {
 
     player.x += moveX * player.speed * dt;
     player.y += moveY * player.speed * dt;
+    player.angle = Math.atan2(moveY, moveX);
   }
 
   const walls = getWallRects(width, height);
@@ -217,15 +219,35 @@ export function updatePlayer(dt, input, width, height) {
 }
 
 export function drawCove(ctx, width, height, isSolved = false) {
-  // Tidepool water background
-  ctx.fillStyle = '#0d2b3e';
+  // Tidepool water gradient
+  const waterGrad = ctx.createLinearGradient(0, 0, width, height);
+  waterGrad.addColorStop(0, '#092030');
+  waterGrad.addColorStop(0.5, '#0d2b3e');
+  waterGrad.addColorStop(1, '#081a28');
+  ctx.fillStyle = waterGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // Cove cliffs and rocks
+  // Subtle ambient water caustics/ripples
+  ctx.save();
+  ctx.strokeStyle = 'rgba(79, 195, 247, 0.06)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) {
+    const r = 80 + i * 70 + Math.sin(tideTime * 0.9 + i) * 10;
+    ctx.beginPath();
+    ctx.arc(width * 0.5, height * 0.5, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Cove cliffs and beveled rocks
   const walls = getWallRects(width, height);
-  ctx.fillStyle = '#3b4248';
   for (const wall of walls) {
+    ctx.fillStyle = '#3b4248';
     ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
+
+    ctx.strokeStyle = '#525b63';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(wall.x + 1, wall.y + 1, Math.max(0, wall.w - 2), Math.max(0, wall.h - 2));
   }
 
   // Moon-tide eddies (detection zone ring + body)
@@ -284,12 +306,24 @@ export function drawCove(ctx, width, height, isSolved = false) {
 }
 
 export function drawPlayer(ctx) {
-  ctx.fillStyle = '#4fc3f7';
-  ctx.beginPath();
-  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  ctx.rotate(player.angle);
 
-  ctx.strokeStyle = '#ffffff';
+  // Diver body
+  ctx.fillStyle = '#29b6f6';
+  ctx.beginPath();
+  ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#e1f5fe';
   ctx.lineWidth = 2;
   ctx.stroke();
+
+  // Visor facing movement direction
+  ctx.fillStyle = '#fff59d';
+  ctx.beginPath();
+  ctx.arc(player.radius * 0.45, 0, player.radius * 0.36, -Math.PI * 0.45, Math.PI * 0.45);
+  ctx.fill();
+
+  ctx.restore();
 }
