@@ -18,7 +18,8 @@ export function getStringRatio() {
 
 export function getMatchedTarget() {
   const ratio = getStringRatio();
-  return RATIO_TARGETS.find((target) => Math.abs(ratio - target.value) <= RATIO_TOLERANCE) || null;
+  const target = getCurrentTarget();
+  return Math.abs(ratio - target.value) <= RATIO_TOLERANCE ? target : null;
 }
 
 export const monochord = {
@@ -28,7 +29,13 @@ export const monochord = {
   dragging: null,
   vibrationTime: 0,
   vibrationAmp: 0,
+  level: 1,
 };
+
+export function getCurrentTarget() {
+  const index = Math.max(0, Math.min(monochord.level - 1, RATIO_TARGETS.length - 1));
+  return RATIO_TARGETS[index];
+}
 
 export function getBridgePosition() {
   const { nodeA, nodeB, bridge } = monochord;
@@ -47,6 +54,7 @@ export function resetMonochord(width, height) {
   monochord.dragging = null;
   monochord.vibrationTime = 0;
   monochord.vibrationAmp = 0;
+  monochord.level = 1;
 }
 
 function isPointInNode(px, py, node) {
@@ -171,14 +179,23 @@ export function drawMonochord(ctx) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Ratio HUD
+  // HUD with current ratio, target, and level
   const ratio = getStringRatio();
-  ctx.fillStyle = '#ffffff';
+  const target = getCurrentTarget();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.fillRect(36, 36, 460, 36);
+
+  ctx.fillStyle = matched ? '#a5d6a7' : '#ffffff';
   ctx.font = '16px monospace';
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  const targetText = matched ? `MATCH: ${matched.label}` : 'Targets: 1:1, 2:1, 3:2';
-  ctx.fillText(`Ratio: ${ratio.toFixed(2)}:1  |  ${targetText}`, 40, 40);
+  ctx.textBaseline = 'middle';
+  const status = matched ? ' [MATCHED]' : '';
+  ctx.fillText(
+    `Level ${monochord.level}/${RATIO_TARGETS.length}  |  Target: ${target.label}  |  Ratio: ${ratio.toFixed(2)}:1${status}`,
+    48,
+    54
+  );
 
   ctx.restore();
 }
