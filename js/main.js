@@ -15,10 +15,12 @@ const STATES = Object.freeze({
 
 let currentState = STATES.MENU;
 let lastTime = 0;
+let levelBannerTimer = 0;
 
 function setState(nextState) {
   currentState = nextState;
   if (nextState === STATES.PLAY) {
+    levelBannerTimer = 1.5;
     resetCove(1);
     resetPlayer(window.innerWidth, window.innerHeight);
     resetMonochord(window.innerWidth, window.innerHeight, 1);
@@ -45,6 +47,10 @@ function update(dt) {
 
   if (currentState !== STATES.PLAY) return;
 
+  if (levelBannerTimer > 0) {
+    levelBannerTimer = Math.max(0, levelBannerTimer - dt);
+  }
+
   updateCove(dt, window.innerWidth, window.innerHeight);
   updatePlayer(dt, input, window.innerWidth, window.innerHeight);
   updateMonochord(dt, input);
@@ -54,6 +60,7 @@ function update(dt) {
   if (getMatchedTarget() && isPlayerAtExit(window.innerWidth, window.innerHeight)) {
     if (monochord.level < 2) {
       const nextLevel = monochord.level + 1;
+      levelBannerTimer = 1.5;
       resetCove(nextLevel);
       resetPlayer(window.innerWidth, window.innerHeight);
       resetMonochord(window.innerWidth, window.innerHeight, nextLevel);
@@ -92,6 +99,9 @@ function draw() {
       drawCove(ctx, window.innerWidth, window.innerHeight, Boolean(getMatchedTarget()));
       drawMonochord(ctx);
       drawPlayer(ctx);
+      if (levelBannerTimer > 0) {
+        drawCenteredText(`LEVEL ${monochord.level}`, 'Tune the monochord and reach the exit');
+      }
       break;
     case STATES.WIN:
       drawCenteredText('YOU WIN!', 'Press Space, Enter, or Click to Play Again');
