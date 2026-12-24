@@ -1,0 +1,118 @@
+export const player = {
+  x: 160,
+  y: 160,
+  radius: 14,
+  speed: 240,
+};
+
+// Cove rock/cliff obstacles (normalized 0..1 coordinates so they scale with viewport)
+const ROCKS = [
+  { rx: 0.25, ry: 0.22, rw: 0.14, rh: 0.12 },
+  { rx: 0.60, ry: 0.28, rw: 0.12, rh: 0.20 },
+  { rx: 0.35, ry: 0.62, rw: 0.22, rh: 0.10 },
+];
+
+const WALL_THICKNESS = 28;
+
+export function resetPlayer(width, height) {
+  player.x = Math.max(WALL_THICKNESS + player.radius + 16, width * 0.12);
+  player.y = Math.max(WALL_THICKNESS + player.radius + 16, height * 0.5);
+}
+
+function getWallRects(width, height) {
+  const rects = [
+    { x: 0, y: 0, w: width, h: WALL_THICKNESS }, // Top cliff
+    { x: 0, y: height - WALL_THICKNESS, w: width, h: WALL_THICKNESS }, // Bottom cliff
+    { x: 0, y: 0, w: WALL_THICKNESS, h: height }, // Left cliff
+    { x: width - WALL_THICKNESS, y: 0, w: WALL_THICKNESS, h: height }, // Right cliff
+  ];
+
+  for (const r of ROCKS) {
+    rects.push({
+      x: r.rx * width,
+      y: r.ry * height,
+      w: r.rw * width,
+      h: r.rh * height,
+    });
+  }
+
+  return rects;
+}
+
+function resolveCircleRect(circle, rect) {
+  const closestX = Math.max(rect.x, Math.min(circle.x, rect.x + rect.w));
+  const closestY = Math.max(rect.y, Math.min(circle.y, rect.y + rect.h));
+
+  const dx = circle.x - closestX;
+  const dy = circle.y - closestY;
+  const distSq = dx * dx + dy * dy;
+
+  if (distSq >= circle.radius * circle.radius) return;
+
+  const dist = Math.sqrt(distSq);
+  if (dist > 0.0001) {
+    const overlap = circle.radius - dist;
+    circle.x += (dx / dist) * overlap;
+    circle.y += (dy / dist) * overlap;
+  } else {
+    // Circle center is inside rect; push out along shallowest axis
+    const leftPen = circle.x - rect.x;
+    const rightPen = rect.x + rect.w - circle.x;
+    const topPen = circle.y - rect.y;
+    const bottomPen = rect.y + rect.h - circle.y;
+    const minPen = Math.min(leftPen, rightPen, topPen, bottomPen);
+
+    if (minPen === leftPen) circle.x = rect.x - circle.radius;
+    else if (minPen === rightPen) circle.x = rect.x + rect.w + circle.radius;
+    else if (minPen === topPen) circle.y = rect.y - circle.radius;
+    else circle.y = rect.y + rect.h + circle.radius;
+  }
+}
+
+export function updatePlayer(dt, input, width, height) {
+  let moveX = 0;
+  let moveY = 0;
+
+  if (input.isKeyDown('KeyA') || input.isKeyDown('ArrowLeft')) moveX -= 1;
+  if (input.isKeyDown('KeyD') || input.isKeyDown('ArrowRight')) moveX += 1;
+  if (input.isKeyDown('KeyW') || input.isKeyDown('ArrowUp')) moveY -= 1;
+  if (input.isKeyDown('KeyS') || input.isKeyDown('ArrowDown')) moveY += 1;
+
+  if (moveX !== 0 || moveY !== 0) {
+    const len = Math.hypot(moveX, moveY);
+    moveX /= len;
+    moveY /= len;
+
+    player.x += moveX * player.speed * dt;
+    player.y += moveY * player.speed * dt;
+  }
+
+  const walls = getWallRects(width, height);
+  for (const wall of walls) {
+    resolveCircleRect(player, wall);
+  }
+}
+
+export function drawCove(ctx, width, height) {
+  // Cove water background
+  ctx.fillStyle = '#0d2b3e';
+  ctx.fillRect(0, 0, width, height);
+
+  // Cove cliffs and rocks
+  const walls = getWallRects(width, height);
+  ctx.fillStyle = '#3b4248';
+  for (const wall of walls) {
+    ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
+  }
+}
+
+export function drawPlayer(ctx) {
+  ctx.fillStyle = '#4fc3f7';
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}

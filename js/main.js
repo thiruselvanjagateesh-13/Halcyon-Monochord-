@@ -1,4 +1,5 @@
 import { createInput } from './input.js';
+import { resetPlayer, updatePlayer, drawCove, drawPlayer } from './cove.js';
 
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
@@ -16,6 +17,9 @@ let lastTime = 0;
 
 function setState(nextState) {
   currentState = nextState;
+  if (nextState === STATES.PLAY) {
+    resetPlayer(window.innerWidth, window.innerHeight);
+  }
 }
 
 function resize() {
@@ -38,9 +42,9 @@ function update(dt) {
 
   if (currentState !== STATES.PLAY) return;
 
-  if (input.isKeyPressed('KeyW')) setState(STATES.WIN);
-  if (input.isKeyPressed('KeyL')) setState(STATES.LOSE);
-  // Update gameplay using dt (seconds) and input
+  updatePlayer(dt, input, window.innerWidth, window.innerHeight);
+  if (input.isKeyPressed('KeyP')) setState(STATES.WIN);
+  if (input.isKeyPressed('KeyO')) setState(STATES.LOSE);
 }
 
 function drawCenteredText(title, subtitle) {
@@ -67,7 +71,8 @@ function draw() {
       drawCenteredText('MAIN MENU', 'Press Space, Enter, or Click to Play');
       break;
     case STATES.PLAY:
-      drawCenteredText('PLAYING', 'Press W to Win or L to Lose');
+      drawCove(ctx, window.innerWidth, window.innerHeight);
+      drawPlayer(ctx);
       break;
     case STATES.WIN:
       drawCenteredText('YOU WIN!', 'Press Space, Enter, or Click to Play Again');
