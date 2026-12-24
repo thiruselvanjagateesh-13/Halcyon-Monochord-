@@ -1,5 +1,8 @@
+import { createInput } from './input.js';
+
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
+const input = createInput(canvas);
 
 const STATES = Object.freeze({
   MENU: 'menu',
@@ -28,20 +31,16 @@ function handleAction() {
   }
 }
 
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space' || e.code === 'Enter') {
-    handleAction();
-  } else if (currentState === STATES.PLAY) {
-    if (e.key === 'w' || e.key === 'W') setState(STATES.WIN);
-    if (e.key === 'l' || e.key === 'L') setState(STATES.LOSE);
-  }
-});
-
-canvas.addEventListener('click', handleAction);
-
 function update(dt) {
+  if (input.isKeyPressed('Space') || input.isKeyPressed('Enter') || input.mouse.justPressed) {
+    handleAction();
+  }
+
   if (currentState !== STATES.PLAY) return;
-  // Update gameplay using dt (seconds)
+
+  if (input.isKeyPressed('KeyW')) setState(STATES.WIN);
+  if (input.isKeyPressed('KeyL')) setState(STATES.LOSE);
+  // Update gameplay using dt (seconds) and input
 }
 
 function drawCenteredText(title, subtitle) {
@@ -86,6 +85,7 @@ function loop(timestamp) {
 
   update(dt);
   draw();
+  input.endFrame();
   requestAnimationFrame(loop);
 }
 
