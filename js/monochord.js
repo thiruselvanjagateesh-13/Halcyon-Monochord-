@@ -26,6 +26,8 @@ export const monochord = {
   nodeB: { x: 520, y: 240, radius: NODE_RADIUS },
   bridge: { t: 0.5, radius: BRIDGE_RADIUS },
   dragging: null,
+  vibrationTime: 0,
+  vibrationAmp: 0,
 };
 
 export function getBridgePosition() {
@@ -43,6 +45,8 @@ export function resetMonochord(width, height) {
   monochord.nodeB.y = height * 0.5;
   monochord.bridge.t = 0.5;
   monochord.dragging = null;
+  monochord.vibrationTime = 0;
+  monochord.vibrationAmp = 0;
 }
 
 function isPointInNode(px, py, node) {
@@ -93,20 +97,57 @@ export function updateMonochord(dt, input) {
   if (input.isKeyDown('KeyE') || input.isKeyDown('BracketRight')) bridgeDir += 1;
   if (bridgeDir !== 0) {
     bridge.t = clamp(bridge.t + bridgeDir * BRIDGE_SPEED * dt, 0.08, 0.92);
+    monochord.vibrationAmp = Math.max(monochord.vibrationAmp, 6);
   }
+
+  if (monochord.dragging === bridge) {
+    monochord.vibrationAmp = Math.max(monochord.vibrationAmp, 5);
+  }
+
+  monochord.vibrationTime += dt;
+  const matched = getMatchedTarget();
+  const targetAmp = matched ? 5 : 0;
+  monochord.vibrationAmp += (targetAmp - monochord.vibrationAmp) * Math.min(1, dt * 6);
+}
+
+function drawVibratingSegment(ctx, p1, p2, amp, time, freqScale) {
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 1) return;
+
+  const nx = -dy / len;
+  const ny = dx / len;
+  const steps = 24;
+
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const envelope = Math.sin(u * Math.PI);
+    const wave = Math.sin(time * 28 * freqScale) * envelope * amp;
+    const x = p1.x + dx * u + nx * wave;
+    const y = p1.y + dy * u + ny * wave;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
 }
 
 export function drawMonochord(ctx) {
   const { nodeA, nodeB } = monochord;
+  const bridgePos = getBridgePosition();
+  const matched = getMatchedTarget();
 
-  // Drawn string between the two nodes
+  // Drawn vibrating string between the two nodes, divided at the bridge
   ctx.save();
-  ctx.strokeStyle = '#ffd54f';
+  if (matched) {
+    ctx.shadowColor = '#66bb6a';
+    ctx.shadowBlur = 16;
+  }
+  ctx.strokeStyle = matched ? '#a5d6a7' : '#ffd54f';
   ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(nodeA.x, nodeA.y);
-  ctx.lineTo(nodeB.x, nodeB.y);
-  ctx.stroke();
+  drawVibratingSegment(ctx, nodeA, bridgePos, monochord.vibrationAmp, monochord.vibrationTime, 1.0);
+  drawVibratingSegment(ctx, bridgePos, nodeB, monochord.vibrationAmp, monochord.vibrationTime, 1.35);
 
   // Draw both nodes
   for (const node of [nodeA, nodeB]) {
@@ -121,8 +162,6 @@ export function drawMonochord(ctx) {
   }
 
   // Draw the movable bridge
-  const bridgePos = getBridgePosition();
-  const matched = getMatchedTarget();
   ctx.fillStyle = matched ? '#66bb6a' : monochord.dragging === monochord.bridge ? '#80deea' : '#26c6da';
   ctx.beginPath();
   ctx.arc(bridgePos.x, bridgePos.y, monochord.bridge.radius, 0, Math.PI * 2);
